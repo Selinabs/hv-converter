@@ -32,6 +32,7 @@ Windows 小工具：**下载** + **转换**（HLS 分片合并）二合一，带
 - 启动时检查 GitHub Release，有新版本提示下载（`-no-update-check` 可关闭）
 - 自动探测 ffmpeg 并校验版本号（防止被替换成假壳）
 - 任务日志：输出目录下 `task-yyyyMMdd-HHmmss.log`（UTF-8 BOM）
+- 卸载会清理安装目录、桌面/开始菜单快捷方式，以及 `%LOCALAPPDATA%\HVConverter` 下的设置与缓存（已转换的视频不动）
 
 ## 下载
 

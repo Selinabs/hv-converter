@@ -25,7 +25,7 @@ var payload embed.FS
 const (
 	appName    = "HV 视频转换器"
 	appExeName = "hvconverter.exe"
-	appVersion = "1.3.2"
+	appVersion = "1.3.3"
 	regKeyPath = `Software\Microsoft\Windows\CurrentVersion\Uninstall\HVConverter`
 )
 
@@ -39,7 +39,10 @@ var (
 	mbIconInfo       = 0x00000040
 	mbIconQuestion   = 0x00000020
 	mbIconError      = 0x00000010
+	idOK             = 1
+	idCancel         = 2
 	idYes            = 6
+	idNo             = 7
 )
 
 const moveFileDelayUntilReboot = 0x4
@@ -152,7 +155,7 @@ func writeUninstallEntry(dir string) error {
 
 func doInstall(dir string, silent bool) error {
 	if !silent {
-		if r := msgBox(fmt.Sprintf("将安装 %s %s 到：\r\n\r\n%s\r\n\r\n（包含 ffmpeg，约 160 MB）\r\n\r\n继续安装吗？", appName, appVersion, dir), "安装 " + appName, mbOKCancel|mbIconQuestion); r != idYes {
+		if r := msgBox(fmt.Sprintf("将安装 %s %s 到：\r\n\r\n%s\r\n\r\n（包含 ffmpeg，约 160 MB）\r\n\r\n继续安装吗？", appName, appVersion, dir), "安装 "+appName, mbOKCancel|mbIconQuestion); r != idOK {
 			return fmt.Errorf("已取消")
 		}
 	}
@@ -196,7 +199,7 @@ func doInstall(dir string, silent bool) error {
 
 func doUninstall(dir string, silent bool) error {
 	if !silent {
-		if r := msgBox("确定要卸载 "+appName+" 吗？\r\n\r\n（已转换的视频不会删除）", appName, mbOKCancel|mbIconQuestion); r != idYes {
+		if r := msgBox("确定要卸载 "+appName+" 吗？\r\n\r\n（已转换的视频不会删除）", appName, mbOKCancel|mbIconQuestion); r != idOK {
 			return fmt.Errorf("已取消")
 		}
 	}
@@ -209,6 +212,12 @@ func doUninstall(dir string, silent bool) error {
 
 	if err := registry.DeleteKey(registry.CURRENT_USER, regKeyPath); err != nil && err != registry.ErrNotExist {
 		// 忽略
+	}
+
+	// 清掉主程序写在用户目录的设置、P2P tracker 缓存和便携版 ffmpeg 缓存。
+	// 安装目录在 %LOCALAPPDATA%\Programs\HVConverter，与这里删除的 %LOCALAPPDATA%\HVConverter 不重叠。
+	if la := os.Getenv("LOCALAPPDATA"); la != "" {
+		_ = os.RemoveAll(filepath.Join(la, "HVConverter"))
 	}
 
 	// 释放独立的清理助手（几十 KB）：等本进程退出后删除整个安装目录
